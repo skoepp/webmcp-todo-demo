@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebMCP Todo Demo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>📋 WebMCP Todo Demo</h1>
+    <p class="subtitle">A simple todo app with tools exposed for AI agents</p>
+    <div id="webmcp-status" class="status status--checking">
+      Checking WebMCP support…
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================================================
+         DECLARATIVE API — a plain HTML form with WebMCP attributes
+         ============================================================ -->
+    <section class="card">
+      <h2>Add a Todo <span class="badge">Declarative API</span></h2>
+      <form
+        id="add-todo-form"
+        toolname="add-todo"
+        tooldescription="Add a new todo item to the list. Provide a short description of the task."
+      >
+        <input
+          type="text"
+          name="description"
+          placeholder="e.g. Buy groceries"
+          required
+          autocomplete="off"
+        />
+        <button type="submit">Add</button>
+      </form>
+    </section>
+
+    <!-- ============================================================
+         DECLARATIVE TOOL FORMS — hidden forms for AI agent tools
+         ============================================================ -->
+    <form
+      id="list-todos-form"
+      toolname="list-todos"
+      tooldescription="List all current todo items."
+      toolautosubmit
+      hidden
+    >
+      <input type="text" name="filter" />
+    </form>
+
+    <form
+      id="toggle-todo-form"
+      toolname="toggle-todo"
+      tooldescription="Mark a todo as done or revert it to pending. Requires the todo's numeric ID."
+      toolautosubmit
+      hidden
+    >
+      <input type="number" name="id" />
+    </form>
+
+    <form
+      id="delete-todo-form"
+      toolname="delete-todo"
+      tooldescription="Permanently delete a todo item by its numeric ID."
+      toolautosubmit
+      hidden
+    >
+      <input type="number" name="id" />
+    </form>
+
+    <!-- Todo list rendered by JS -->
+    <section class="card">
+      <h2>My Todos</h2>
+      <ul id="todo-list" class="todo-list"></ul>
+      <p id="empty-message" class="empty">No todos yet — add one above!</p>
+    </section>
+
+    <!-- Live log of WebMCP activity -->
+    <section class="card">
+      <h2>🔍 WebMCP Event Log</h2>
+      <div id="event-log" class="event-log">
+        <p class="log-placeholder">Tool registrations and invocations will appear here…</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Built for the article
+      <em>"WebMCP: Making Your Web App Agent-Ready"</em> —
+      <a
+        href="https://webmachinelearning.github.io/webmcp/"
+        target="_blank"
+        rel="noopener"
+      >
+        W3C Spec
+      </a>
+      ·
+      <a
+        href="https://developer.chrome.com/blog/webmcp-epp"
+        target="_blank"
+        rel="noopener"
+      >
+        Chrome Blog
+      </a>
+    </p>
+  </footer>
+
+  <!-- webmcp.js is the entry point; it imports app.js -->
+  <script type="module" src="webmcp.js"></script>
+</body>
+</html>
