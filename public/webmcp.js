@@ -31,7 +31,7 @@ const deleteForm = document.getElementById("delete-todo-form");
 // ── Helper: structured MCP tool result ──────────────────────────
 
 function respondToAgent(e, resultObj) {
-  if (typeof e.respondWith === "function") {
+  if (e.agentInvoked && typeof e.respondWith === "function") {
     e.respondWith(
       Promise.resolve({
         content: [{ type: "text", text: JSON.stringify(resultObj) }],
