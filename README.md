@@ -2,6 +2,8 @@
 
 A minimal, zero-dependency Todo application that demonstrates **WebMCP** (Web Model Context Protocol). WebMCP is the emerging W3C standard that lets websites expose structured tools for AI agents directly through the browser.
 
+> **📝 Article:** This demo accompanies the article [WebMCP: Making Your Web App Agent-Ready](https://pub.towardsai.net/webmcp-making-your-web-app-agent-ready-d7d4d9cb790d?source=friends_link&sk=749e2500eece51230058c92c2642bea3) published on Towards AI.
+
 ## What is WebMCP?
 
 WebMCP is a browser-native API (`navigator.modelContext`) that allows web pages to register **tools**. Tools are named functions with natural-language descriptions and JSON Schema inputs that AI agents can discover and invoke. Instead of screen-scraping or DOM parsing, agents interact with your app through explicit, structured contracts.
