@@ -11,3 +11,7 @@ Thumbs.db
 
 # Project related documents not needed
 project_docs
+
+# Local tools
+node_modules/
+.agent/
