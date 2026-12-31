@@ -1,43 +1,38 @@
 # WebMCP Todo Demo
 
-A minimal, zero-dependency Todo application that demonstrates **WebMCP** (Web Model Context Protocol). WebMCP is the emerging W3C standard that lets websites expose structured tools for AI agents directly through the browser.
+A minimal, zero-dependency Todo application that demonstrates **WebMCP**. WebMCP lets websites expose structured tools for AI agents directly through the browser.
 
-> **📝 Article:** This demo accompanies the article [WebMCP: Making Your Web App Agent-Ready](https://pub.towardsai.net/webmcp-making-your-web-app-agent-ready-d7d4d9cb790d?source=friends_link&sk=749e2500eece51230058c92c2642bea3) published on Towards AI.
+> **Article:** This demo accompanies the article [WebMCP: Making Your Web App Agent-Ready](https://pub.towardsai.net/webmcp-making-your-web-app-agent-ready-d7d4d9cb790d?source=friends_link&sk=749e2500eece51230058c92c2642bea3) published on Towards AI.
 
 ## What is WebMCP?
 
-WebMCP is a browser-native API (`navigator.modelContext`) that allows web pages to register **tools**. Tools are named functions with natural-language descriptions and JSON Schema inputs that AI agents can discover and invoke. Instead of screen-scraping or DOM parsing, agents interact with your app through explicit, structured contracts.
+WebMCP is a browser API that lets a page register **tools**. A tool is a named function with a natural-language description and JSON Schema inputs that an AI agent can discover and invoke. Instead of scraping the page, the agent calls the tool.
 
-Think of it as your website becoming an MCP server that runs entirely client-side.
+The draft spec registers tools on `window.toolManager`. Chrome currently documents `document.modelContext`. This demo uses `window.toolManager` when the browser has it, otherwise `document.modelContext`.
 
 ## What this demo covers
 
 | Concept | Where in the code |
 |---|---|
-| **Feature detection** | `webmcp.js`: `navigator.modelContextTesting \|\| navigator.modelContext` |
-| **Declarative API** with visible submit button | `index.html`: `<form toolname="add-todo">` |
-| **Declarative API** with hidden auto-submit forms | `index.html`: `<form toolautosubmit hidden>` |
-| **Agent-aware form submission** | `webmcp.js`: `e.respondWith()` |
-| **Contextual tool descriptions** | `webmcp.js`: `updateToolContext()` on every render |
-| **Imperative API** (future-ready, guarded) | `webmcp.js`: `registerImperativeTools()` |
-| **Human-in-the-loop** (future-ready, guarded) | `webmcp.js`: `agent.requestUserInteraction()` |
-| **Batch registration** (future-ready, guarded) | `webmcp.js`: `mcpApi.provideContext()` |
+| **Feature detection** | `webmcp.js`: `window.toolManager`, then `document.modelContext` |
+| **Declarative API** with a visible submit button | `index.html`: `<form toolname="add-todo">` |
+| **Imperative registration** | `webmcp.js`: `registerTool()` for `list-todos`, `toggle-todo`, and `delete-todo` |
+| **Human confirmation** | `webmcp.js`: `window.confirm()` before every `delete-todo` |
+| **Tools that follow page state** | `webmcp.js`: `toggle-todo` and `delete-todo` are offered only while the list has items |
 
 ## Registered tools
 
-The app exposes four tools to any AI agent visiting the page.
-
 | Tool | Registration | Description |
 |---|---|---|
-| `add-todo` | Declarative, visible form | Adds a new todo item. The agent fills in the description and the user confirms by clicking Add. |
-| `list-todos` | Declarative, hidden `toolautosubmit` form | Lists all todos with an optional `all`, `pending`, or `done` filter. |
-| `toggle-todo` | Declarative, hidden `toolautosubmit` form | Toggles a todo between done and pending by numeric ID. |
-| `delete-todo` | Declarative, hidden `toolautosubmit` form | Deletes a todo by numeric ID. |
+| `add-todo` | Declarative, visible form | Adds a new todo. The agent fills in the description and the person confirms by clicking Add. |
+| `list-todos` | Imperative | Returns `{ count, todos }` with an optional `all`, `pending`, or `done` filter. |
+| `toggle-todo` | Imperative, only while the list has items | Toggles a todo between done and pending by numeric ID. |
+| `delete-todo` | Imperative, only while the list has items | Asks the person to confirm, then deletes a todo by numeric ID. |
 
 ## Prerequisites
 
-- **Node.js 18** or newer. It is only used for the static file server and no `npm install` is needed.
-- **Chrome 146 Canary** or newer with the WebMCP testing flag enabled.
+- **Node.js 18** or newer. It is only used for the static file server. Tests also need the Playwright package already listed in `package.json`.
+- **Chrome** with WebMCP enabled, or **Chrome Canary** for `window.toolManager`.
 
 ## Quick start
 
@@ -46,23 +41,31 @@ The app exposes four tools to any AI agent visiting the page.
 git clone https://github.com/YOUR_USERNAME/webmcp-todo-demo.git
 cd webmcp-todo-demo
 
-# 2. Start the dev server (zero dependencies)
-node server.js
+# 2. Start the app
+npm start
 
-# 3. Enable the WebMCP flag in Chrome
-#    Navigate to chrome://flags/#enable-webmcp-testing, set it to Enabled, and relaunch.
+# 3. Enable WebMCP in Chrome if the status box says it was not detected
+#    chrome://flags/#enable-webmcp-testing
 
 # 4. Open the app
-#    Navigate to http://localhost:3000
+#    http://localhost:3000
 ```
 
-## Testing with the Model Context Tool Inspector
+## Testing
 
-1. Install the **[Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector)** Chrome extension.
-2. Open the extension popup while on `http://localhost:3000`.
-3. All four tools appear with their schemas and descriptions.
-4. Select a tool, provide input arguments, and click **Execute Tool**.
-5. For `add-todo`, the form pre-fills and waits for the user to click Add. This is the human-in-the-loop confirmation step. For the other three tools, `toolautosubmit` triggers execution immediately.
+```bash
+npm test                 # Chrome and the simulated toolManager
+npm run test:chrome      # installed Chrome, document.modelContext
+npm run test:canary      # Chrome Canary, window.toolManager
+npm run test:simulated   # stand-in for window.toolManager
+```
+
+You can also inspect tools with the **[Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector)** extension:
+
+1. Open the extension popup on `http://localhost:3000`.
+2. The registered tools appear with their schemas and descriptions.
+3. Select a tool, provide input, and click **Execute Tool**.
+4. For `add-todo`, the form waits for the person to click Add. For `delete-todo`, the page asks for confirmation.
 
 ## Project structure
 
@@ -72,25 +75,23 @@ webmcp-todo-demo/
 ├── package.json
 ├── README.md
 └── public/
-    ├── index.html     # HTML with declarative WebMCP form attributes
+    ├── index.html     # Page and the declarative add-todo form
     ├── style.css      # Minimal UI styles
     ├── app.js         # Todo app logic: state, CRUD, render, and UI handlers
-    └── webmcp.js      # WebMCP integration covering Steps 1 to 5 (module entry point)
+    └── webmcp.js      # WebMCP integration (module entry point)
 ```
 
-`webmcp.js` is the module entry point. It imports `app.js` and owns all agent-facing code.
+`webmcp.js` is the module entry point. It imports `app.js` and owns all agent-facing code. `app.js` knows nothing about WebMCP.
 
 ## How it works
 
-### Chrome 146: Declarative API
+### Feature detection
 
-Chrome 146's `navigator.modelContextTesting` exposes only consumer methods such as `listTools` and `executeTool`. There is no `registerTool`. Instead, the browser registers tools automatically by reading `<form toolname="...">` attributes from the DOM.
+`webmcp.js` checks `window.toolManager` first, then `document.modelContext`, and registers on one of them only. The status box names the API in use. If neither API exists, the page still works for people.
 
-The demo uses two declarative patterns.
+### Declarative API (`add-todo`)
 
-**1. Visible form with a submit button (`add-todo`)**
-
-The user sees this form on the page. When an agent invokes the tool, the browser pre-fills the input and waits for the user to click Add before submitting. This provides natural human-in-the-loop confirmation.
+The visible form is a normal HTML form with WebMCP attributes. When an agent invokes the tool, the browser fills in the description and waits for the person to click Add.
 
 ```html
 <form
@@ -102,54 +103,28 @@ The user sees this form on the page. When an agent invokes the tool, the browser
 </form>
 ```
 
-**2. Hidden auto-submit forms (`list-todos`, `toggle-todo`, `delete-todo`)**
+### Imperative API (`list-todos`, `toggle-todo`, `delete-todo`)
 
-These forms are hidden from the user and marked with `toolautosubmit`. The browser submits them immediately when an agent invokes the tool and no user interaction is required.
+Each tool is described once. A small function converts that description into the shape the active API needs, then `registerTool()` registers it.
 
-```html
-<form
-  id="delete-todo-form"
-  toolname="delete-todo"
-  tooldescription="Permanently delete a todo item by its numeric ID."
-  toolautosubmit
-  hidden
->
-  <input type="number" name="id" />
-</form>
-```
+`list-todos` stays available for the life of the page. `toggle-todo` and `delete-todo` are registered while the list has items and unregistered, by aborting their `AbortSignal`, when the list is empty.
 
-The `submit` event handler in `webmcp.js` processes the action and returns a structured result via `e.respondWith()`.
-
-**3. Contextual tool descriptions**
-
-On every state change, `updateToolContext()` updates the `tooldescription` attribute of the `list-todos` form with a snapshot of the current todos. This means the agent always has up-to-date context embedded in the tool description without needing a separate read call first.
-
-### Future: Imperative API (spec-defined, not yet in Chrome 146)
-
-The W3C spec defines `registerTool()`, `provideContext()`, and `requestUserInteraction()` for programmatic tool registration. `webmcp.js` includes this code behind feature guards that activate automatically when Chrome ships the full API.
-
-```javascript
-function registerImperativeTools() {
-  if (!mcpApi || typeof mcpApi.registerTool !== "function") return;
-  // registerTool() calls here. These are currently no-ops in Chrome 146.
-}
-```
+`delete-todo` calls `window.confirm()` before every deletion. If the person says no, the tool returns `{ success: false, error: "Deletion cancelled by user." }`.
 
 ## Key takeaways
 
-- WebMCP is additive. Your app works identically for human users and the tools are an invisible layer consumed only by agents.
-- No backend changes are needed. Tools run in the browser using your existing client-side JavaScript.
-- Tools operate within the user's authenticated browser session so no separate OAuth flow is required.
-- The demo includes both APIs in one codebase. The declarative forms work today and the imperative code is guarded and ready for when Chrome ships the full API.
+- WebMCP is additive. The app works for people when WebMCP is missing.
+- No backend is required. Tools run in the browser with the page's existing JavaScript.
+- Tools run in the person's session, so delete still asks the person first.
+- The same tool descriptions work with `window.toolManager` and `document.modelContext`.
 
 ## Resources
 
-- [W3C WebMCP Specification](https://webmachinelearning.github.io/webmcp/)
+- [WebMCP Specification](https://webmachinelearning.github.io/webmcp/)
+- [Chrome: Imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api)
+- [Chrome: Declarative API](https://developer.chrome.com/docs/ai/webmcp/declarative-api)
 - [Chrome Blog: WebMCP Early Preview](https://developer.chrome.com/blog/webmcp-epp)
-- [Chrome Blog: When to use WebMCP and MCP](https://developer.chrome.com/blog/webmcp-mcp-usage)
 - [Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector)
-- [GoogleChromeLabs/webmcp-tools](https://github.com/GoogleChromeLabs/webmcp-tools)
-- [webmachinelearning/webmcp](https://github.com/webmachinelearning/webmcp)
 
 ## License
 

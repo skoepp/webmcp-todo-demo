@@ -27,9 +27,16 @@ export function log(label, labelClass, message) {
   const time = new Date().toLocaleTimeString();
   const entry = document.createElement("div");
   entry.className = "log-entry";
-  entry.innerHTML =
-    `<span class="timestamp">[${time}]</span> ` +
-    `<span class="${labelClass}">[${label}]</span> ${message}`;
+
+  const timestamp = document.createElement("span");
+  timestamp.className = "timestamp";
+  timestamp.textContent = `[${time}]`;
+
+  const tag = document.createElement("span");
+  tag.className = labelClass;
+  tag.textContent = `[${label}]`;
+
+  entry.append(timestamp, " ", tag, " ", String(message));
   logEl.appendChild(entry);
   logEl.scrollTop = logEl.scrollHeight;
 }

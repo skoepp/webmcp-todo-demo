@@ -37,39 +37,6 @@
       </form>
     </section>
 
-    <!-- ============================================================
-         DECLARATIVE TOOL FORMS — hidden forms for AI agent tools
-         ============================================================ -->
-    <form
-      id="list-todos-form"
-      toolname="list-todos"
-      tooldescription="List all current todo items."
-      toolautosubmit
-      hidden
-    >
-      <input type="text" name="filter" />
-    </form>
-
-    <form
-      id="toggle-todo-form"
-      toolname="toggle-todo"
-      tooldescription="Mark a todo as done or revert it to pending. Requires the todo's numeric ID."
-      toolautosubmit
-      hidden
-    >
-      <input type="number" name="id" />
-    </form>
-
-    <form
-      id="delete-todo-form"
-      toolname="delete-todo"
-      tooldescription="Permanently delete a todo item by its numeric ID."
-      toolautosubmit
-      hidden
-    >
-      <input type="number" name="id" />
-    </form>
-
     <!-- Todo list rendered by JS -->
     <section class="card">
       <h2>My Todos</h2>

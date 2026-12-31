@@ -43,15 +43,23 @@ In both, `registerTool()` returns a promise, a duplicate name is rejected, and `
 `npm run test:chrome` and `npm run test:simulated` pass. `npm run test:canary` passes, or the reason it cannot run is written down.
 
 ## Result
-(Builder fills this in.)
+Tools now register on `window.toolManager` when the browser has it, otherwise on `document.modelContext`. `list-todos`, `toggle-todo` and `delete-todo` are JavaScript tools. `add-todo` stays a declarative form. `delete-todo` asks with `window.confirm()` first. Toggle and delete are offered only while the list has items. The event log writes todo text as text. Retired names are gone from `public/`.
+
+Baseline `npm test`: Chrome 4 passed / 8 failed; simulated 2 passed / 9 failed / 1 skipped.
+After the change:
+- `npm run test:chrome`: 12 passed
+- `npm run test:simulated`: 11 passed, 1 skipped (`add-todo` needs a real browser API)
+- `npm run test:canary`: 12 passed on Chrome Canary 162.0.8249.0
+
+Could not verify: the Model Context Tool Inspector extension, or an agent filling the `add-todo` form. Person-facing add, toggle, delete, empty-list and no-WebMCP flows were checked in Chrome 159.
 
 ### Article impact
 | Article step | Still correct? | What changed |
 |---|---|---|
-| Introduction and "What is WebMCP?" | | |
-| Step 1: Feature detection | | |
-| Step 2: Declarative form | | |
-| Step 3: JavaScript registration | | |
-| Step 4: Human confirmation | | |
-| Step 5: Contextual re-registration | | |
-| Testing, status and setup | | |
+| Introduction and "What is WebMCP?" | Partly | The idea is the same. The API is no longer `navigator.modelContext`. Use `window.toolManager` or `document.modelContext`. |
+| Step 1: Feature detection | No | Detect `window.toolManager`, then `document.modelContext`. `navigator.modelContextTesting` and `navigator.modelContext` are gone. |
+| Step 2: Declarative form | Partly | The visible `add-todo` form is still the example. The hidden auto-submit forms for the other tools are removed. |
+| Step 3: JavaScript registration | No | Registration is live, not future-ready. One tool description is converted to either `naturalLanguageProperties` or Chrome's flatter shape. `execute()` returns plain JSON. |
+| Step 4: Human confirmation | No | `delete-todo` always calls `window.confirm()`. `requestUserInteraction()` is gone. The old hidden delete form could delete without asking. |
+| Step 5: Contextual re-registration | No | The `list-todos` description no longer changes, and `provideContext()` is gone. `toggle-todo` and `delete-todo` are registered only while the list has items. |
+| Testing, status and setup | No | Status names the API in use. Tests cover Chrome, Canary and a simulated `toolManager`. Chrome 146 / testing-API instructions are out of date. |
