@@ -204,3 +204,123 @@ test("retired API names are gone from public/", () => {
       assert.ok(!source.includes(name), `${name} is still in ${file}`);
   }
 });
+
+test("only add-todo remains as a declarative tool form", async () => {
+  const names = await page.$$eval("form[toolname]", (forms) => forms.map((form) => form.getAttribute("toolname")));
+  assert.deepEqual(names, ["add-todo"]);
+});
+
+test("when both APIs exist, window.toolManager is used alone", async () => {
+  const extra = await browser.newPage();
+  try {
+    if (TARGET !== "canary") await extra.addInitScript(installSimulatedToolManager);
+    if (TARGET === "simulated") {
+      await extra.addInitScript(() => {
+        window.__modelContextCalls = [];
+        document.modelContext = {
+          async registerTool(tool) { window.__modelContextCalls.push(tool.name); },
+          async getTools() { return []; },
+        };
+      });
+    }
+    await extra.goto(URL);
+    await extra.waitForTimeout(300);
+    assert.match(await extra.textContent("#webmcp-status"), /window\.toolManager/);
+    if (TARGET === "chrome") {
+      const names = await extra.evaluate(async () => (await document.modelContext.getTools()).map((tool) => tool.name));
+      for (const name of ["list-todos", "toggle-todo", "delete-todo"])
+        assert.ok(!names.includes(name), `${name} was also registered on document.modelContext`);
+    }
+    if (TARGET === "simulated")
+      assert.deepEqual(await extra.evaluate(() => window.__modelContextCalls), []);
+    if (TARGET === "canary") {
+      const hint = await extra.evaluate(async () => {
+        const tools = await document.modelContext.getTools();
+        return tools.find((tool) => tool.name === "list-todos")?.annotations?.effectHint;
+      });
+      assert.equal(hint, "none");
+    }
+  } finally {
+    await extra.close();
+  }
+});
+
+test("registered tools carry the annotations this API expects", async () => {
+  const byName = await page.evaluate(async () => {
+    const tools = document.modelContext?.getTools
+      ? await document.modelContext.getTools()
+      : [...new ToolSource(window).tools];
+    return Object.fromEntries(tools.map((tool) => [tool.name, tool.annotations || {}]));
+  });
+  if (setup.api === "window.toolManager") {
+    assert.equal(byName["list-todos"].effectHint, "none");
+    assert.equal(byName["toggle-todo"].effectHint, "modifies");
+    assert.equal(byName["delete-todo"].effectHint, "consequential");
+  } else {
+    assert.equal(byName["list-todos"].readOnlyHint, true);
+    assert.equal(byName["delete-todo"].consequentialHint, true);
+    assert.ok(!byName["toggle-todo"].readOnlyHint && !byName["toggle-todo"].consequentialHint);
+  }
+});
+
+test("list-todos stays available and can return every item or none", async () => {
+  await call("toggle-todo", { id: 1 });
+  const all = await call("list-todos", { filter: "all" });
+  assert.equal(all.count, 2);
+  assert.deepEqual(all.todos.map((todo) => todo.id), [1, 2]);
+  while (await items()) await page.locator(".btn-delete").first().click();
+  await waitForTools((names) => names.includes("list-todos") && !names.includes("toggle-todo"), "list-todos should stay when the list is empty");
+  const empty = await call("list-todos");
+  assert.equal(empty.count, 0);
+  assert.deepEqual(empty.todos, []);
+});
+
+test("list-todos keeps a stable description", async () => {
+  const before = (await listTools()).find((tool) => tool.name === "list-todos").description;
+  await addByHand("Another item");
+  await page.waitForTimeout(400);
+  const after = (await listTools()).find((tool) => tool.name === "list-todos").description;
+  assert.equal(after, before);
+  assert.ok(!after.includes("Another item"));
+});
+
+test("delete-todo returns the deleted item", async () => {
+  const result = await call("delete-todo", { id: 1 });
+  assert.equal(result.success, true);
+  assert.equal(result.deleted.id, 1);
+  assert.equal(typeof result.deleted.description, "string");
+  assert.equal(typeof result.deleted.done, "boolean");
+});
+
+test("delete-todo reports an unknown ID", async () => {
+  const result = await call("delete-todo", { id: 999 });
+  assert.equal(dialogs.length, 1, "the person must be asked");
+  assert.equal(await items(), 2);
+  assert.equal(result.success, false);
+  assert.ok(result.error);
+});
+
+test("cancelled deletion returns the required error", async () => {
+  answer = false;
+  const result = await call("delete-todo", { id: 1 });
+  assert.equal(result.success, false);
+  assert.equal(result.error, "Deletion cancelled by user.");
+});
+
+test("the event log shows todo text as text", async () => {
+  const payload = 'SECRET <img src=x onerror="window.hacked = true">';
+  await addByHand(payload);
+  await page.waitForTimeout(400);
+  const log = page.locator("#event-log");
+  assert.equal(await log.locator("img").count(), 0, "todo text became HTML in the event log");
+  assert.match(await log.innerText(), /SECRET <img src=x/);
+});
+
+test("README and package.json name the current APIs", () => {
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  const pkg = fs.readFileSync(path.join(ROOT, "package.json"), "utf8");
+  assert.match(readme, /window\.toolManager/);
+  assert.match(readme, /document\.modelContext/);
+  assert.match(pkg, /window\.toolManager/);
+  assert.match(pkg, /document\.modelContext/);
+});

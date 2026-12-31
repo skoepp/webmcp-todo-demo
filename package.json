@@ -1,7 +1,7 @@
 {
   "name": "webmcp-todo-demo",
   "version": "1.0.0",
-  "description": "A minimal Todo app demonstrating WebMCP — exposing structured tools for AI agents via the browser-native navigator.modelContext API.",
+  "description": "A minimal Todo app demonstrating WebMCP — exposing structured tools for AI agents via window.toolManager or document.modelContext.",
   "private": true,
   "scripts": {
     "dev": "node server.js",
