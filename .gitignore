@@ -14,4 +14,12 @@ project_docs
 
 # Local tools
 node_modules/
-.agent/
+/AGENTS.md
+/agents/
+/tasks/
+/radar/
+/article-updates/
+/.agent/
+/.grok/
+/scripts/agent.mjs
+/scripts/setup.mjs

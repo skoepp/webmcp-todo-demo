@@ -9,9 +9,7 @@
     "test": "node scripts/test.mjs",
     "test:chrome": "node scripts/test.mjs chrome",
     "test:canary": "node scripts/test.mjs canary",
-    "test:simulated": "node scripts/test.mjs simulated",
-    "radar": "node scripts/agent.mjs radar",
-    "review": "node scripts/agent.mjs review"
+    "test:simulated": "node scripts/test.mjs simulated"
   },
   "keywords": [
     "webmcp",
