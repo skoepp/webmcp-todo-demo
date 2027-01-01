@@ -3,6 +3,8 @@
 A minimal, zero-dependency Todo application that demonstrates **WebMCP**. WebMCP lets websites expose structured tools for AI agents directly through the browser.
 
 > **Article:** This demo accompanies the article [WebMCP: Making Your Web App Agent-Ready](https://pub.towardsai.net/webmcp-making-your-web-app-agent-ready-d7d4d9cb790d?source=friends_link&sk=749e2500eece51230058c92c2642bea3) published on Towards AI.
+>
+> **Note:** The article shows the older API. This repository is up to date.
 
 ## What is WebMCP?
 
@@ -38,7 +40,7 @@ The draft spec registers tools on `window.toolManager`. Chrome currently documen
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/YOUR_USERNAME/webmcp-todo-demo.git
+git clone https://github.com/skoepp/webmcp-todo-demo.git
 cd webmcp-todo-demo
 
 # 2. Start the app
