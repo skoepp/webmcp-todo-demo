@@ -256,10 +256,14 @@ test("registered tools carry the annotations this API expects", async () => {
     assert.equal(byName["list-todos"].effectHint, "none");
     assert.equal(byName["toggle-todo"].effectHint, "modifies");
     assert.equal(byName["delete-todo"].effectHint, "consequential");
+    for (const name of ["list-todos", "toggle-todo", "delete-todo"])
+      assert.equal(byName[name].outputTrustHint, "untrusted");
   } else {
     assert.equal(byName["list-todos"].readOnlyHint, true);
     assert.equal(byName["delete-todo"].consequentialHint, true);
     assert.ok(!byName["toggle-todo"].readOnlyHint && !byName["toggle-todo"].consequentialHint);
+    for (const name of ["list-todos", "toggle-todo", "delete-todo"])
+      assert.equal(byName[name].untrustedContentHint, true);
   }
 });
 
@@ -323,4 +327,63 @@ test("README and package.json name the current APIs", () => {
   assert.match(readme, /document\.modelContext/);
   assert.match(pkg, /window\.toolManager/);
   assert.match(pkg, /document\.modelContext/);
+});
+
+test("the add-todo form is not marked as returning untrusted output", async () => {
+  const attrs = await page.$eval("#add-todo-form", (form) => [...form.attributes].map((attr) => attr.name));
+  assert.deepEqual(attrs.filter((name) => /untrusted|trust/i.test(name)), []);
+  if (TARGET === "simulated") return;
+  const annotations = await page.evaluate(async () => {
+    const tools = document.modelContext?.getTools
+      ? await document.modelContext.getTools()
+      : [...new ToolSource(window).tools];
+    const tool = tools.find((item) => item.name === "add-todo");
+    return tool ? tool.annotations || {} : null;
+  });
+  assert.ok(annotations, "add-todo should be offered");
+  assert.notEqual(annotations.untrustedContentHint, true);
+  assert.notEqual(annotations.outputTrustHint, "untrusted");
+});
+
+test("toggle-todo and delete-todo keep the untrusted-output mark after they return", async () => {
+  while (await items()) await page.locator(".btn-delete").first().click();
+  await waitForTools(
+    (names) => !names.includes("toggle-todo") && !names.includes("delete-todo"),
+    "toggle-todo and delete-todo should be gone when the list is empty"
+  );
+  await addByHand("Marked again");
+  await waitForTools(
+    (names) => names.includes("toggle-todo") && names.includes("delete-todo"),
+    "toggle-todo and delete-todo should return with the first todo"
+  );
+  const byName = await page.evaluate(async () => {
+    const tools = document.modelContext?.getTools
+      ? await document.modelContext.getTools()
+      : [...new ToolSource(window).tools];
+    return Object.fromEntries(tools.map((tool) => [tool.name, tool.annotations || {}]));
+  });
+  for (const name of ["toggle-todo", "delete-todo"]) {
+    if (setup.api === "window.toolManager") assert.equal(byName[name].outputTrustHint, "untrusted");
+    else assert.equal(byName[name].untrustedContentHint, true);
+  }
+});
+
+test("people can add, toggle and delete todos without WebMCP", async () => {
+  const plain = await launch("");
+  try {
+    const plainPage = await plain.newPage();
+    await plainPage.goto(URL);
+    if (!(await plainPage.evaluate(() => !!(window.toolManager || document.modelContext))))
+      assert.match(await plainPage.textContent("#webmcp-status"), /not detected/i);
+    await plainPage.fill("#add-todo-form input[name=description]", "Buy milk");
+    await plainPage.click("#add-todo-form button[type=submit]");
+    assert.equal(await plainPage.locator("#todo-list li").count(), 3);
+    await plainPage.locator(".btn-toggle").first().click();
+    assert.equal(await plainPage.locator("#todo-list li.done").count(), 1);
+    await plainPage.locator(".btn-delete").first().click();
+    assert.equal(await plainPage.locator("#todo-list li").count(), 2);
+    await plainPage.close();
+  } finally {
+    await plain.close();
+  }
 });
