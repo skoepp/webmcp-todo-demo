@@ -69,6 +69,7 @@ const tools = {
     name: "list-todos",
     description: "List todo items. Optional filter: all, pending, or done.",
     effectHint: "none",
+    untrustedOutput: true,
     inputSchema: {
       type: "object",
       properties: {
@@ -104,6 +105,7 @@ const tools = {
     name: "toggle-todo",
     description: "Mark a todo as done or revert it to pending, using its numeric ID.",
     effectHint: "modifies",
+    untrustedOutput: true,
     inputSchema: {
       type: "object",
       properties: {
@@ -135,6 +137,7 @@ const tools = {
     name: "delete-todo",
     description: "Permanently delete a todo item by its numeric ID. Asks the person to confirm.",
     effectHint: "consequential",
+    untrustedOutput: true,
     inputSchema: {
       type: "object",
       properties: {
@@ -180,7 +183,10 @@ function toApiTool(tool, signal) {
         description: tool.description,
         inputSchema: tool.inputSchema,
         outputSchema: tool.outputSchema,
-        annotations: { effectHint: tool.effectHint },
+        annotations: {
+          effectHint: tool.effectHint,
+          ...(tool.untrustedOutput ? { outputTrustHint: "untrusted" } : {}),
+        },
       },
     };
   }
@@ -192,10 +198,11 @@ function toApiTool(tool, signal) {
     outputSchema: tool.outputSchema,
     execute: tool.execute,
   };
-  if (tool.effectHint === "none") registered.annotations = { readOnlyHint: true };
-  if (tool.effectHint === "consequential") {
-    registered.annotations = { consequentialHint: true };
-  }
+  const annotations = {};
+  if (tool.effectHint === "none") annotations.readOnlyHint = true;
+  if (tool.effectHint === "consequential") annotations.consequentialHint = true;
+  if (tool.untrustedOutput) annotations.untrustedContentHint = true;
+  if (Object.keys(annotations).length) registered.annotations = annotations;
   return registered;
 }
 

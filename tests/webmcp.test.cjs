@@ -256,10 +256,14 @@ test("registered tools carry the annotations this API expects", async () => {
     assert.equal(byName["list-todos"].effectHint, "none");
     assert.equal(byName["toggle-todo"].effectHint, "modifies");
     assert.equal(byName["delete-todo"].effectHint, "consequential");
+    for (const name of ["list-todos", "toggle-todo", "delete-todo"])
+      assert.equal(byName[name].outputTrustHint, "untrusted");
   } else {
     assert.equal(byName["list-todos"].readOnlyHint, true);
     assert.equal(byName["delete-todo"].consequentialHint, true);
     assert.ok(!byName["toggle-todo"].readOnlyHint && !byName["toggle-todo"].consequentialHint);
+    for (const name of ["list-todos", "toggle-todo", "delete-todo"])
+      assert.equal(byName[name].untrustedContentHint, true);
   }
 });
 
